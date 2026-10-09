@@ -19,7 +19,10 @@ public class ReplyChannelSwitch : ChatTweaks.SubTweak {
             ClientLanguage.English => @"“/r” requires a valid string.",
             ClientLanguage.German => @"Das Textkommando „/r“ erfordert den Unterbefehl [Name/Eingabe] an 1. Stelle.",
             ClientLanguage.French => @"L'argument “nom” est manquant (/r).",
-            ClientLanguage.ChineseSimplified => @"“/r”出现问题：1号指定的字串不存在。",
+            // ChineseSimplified (value 4) only exists in the CN Dalamud build; the
+            // international Dalamud has no such enum member, so match by value to
+            // keep the plugin compiling against both.
+            (ClientLanguage)4 => @"“/r”出现问题：1号指定的字串不存在。",
             // Fallback: avoid throwing for unknown/unsupported client languages by falling back to English.
             _ => @"“/r” requires a valid string."
         };
