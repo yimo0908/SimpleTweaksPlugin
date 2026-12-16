@@ -3,6 +3,7 @@ using System.Linq;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Lumina.Text.ReadOnly;
@@ -89,14 +90,14 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
     
     private HookWrapper<ActionTooltipDelegate> actionTooltipHook;
 
-    private delegate byte ItemHoveredDelegate(IntPtr a1, IntPtr* a2, int* containerId, ushort* slotId, IntPtr a5, uint slotIdInt, IntPtr a7);
+    private delegate bool ItemHoveredDelegate(AgentItemDetail* a1, InventoryItem** a2, InventoryType* containerId, short* slotId, uint a5, uint slotIdInt, InventoryItem* a7);
 
     private HookWrapper<ItemHoveredDelegate> itemHoveredHook;
     
     [TweakHook(typeof(AgentActionDetail), nameof(AgentActionDetail.HandleActionHover), nameof(ActionHoveredDetour))]
     private HookWrapper<AgentActionDetail.Delegates.HandleActionHover> actionHoveredHook;
 
-    private delegate void* GenerateItemTooltip(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData);
+    private delegate void GenerateItemTooltip(AddonItemDetail* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData);
 
     private HookWrapper<GenerateItemTooltip> generateItemTooltipHook;
 
@@ -171,9 +172,9 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
 
     public static InventoryItem HoveredItem { get; private set; }
 
-    private byte ItemHoveredDetour(IntPtr a1, IntPtr* a2, int* containerid, ushort* slotid, IntPtr a5, uint slotidint, IntPtr a7) {
+    private bool ItemHoveredDetour(AgentItemDetail* a1, InventoryItem** a2, InventoryType* containerid, short* slotid, uint a5, uint slotidint, InventoryItem* a7) {
         var returnValue = itemHoveredHook.Original(a1, a2, containerid, slotid, a5, slotidint, a7);
-        HoveredItem = *(InventoryItem*)(a7);
+        HoveredItem = *a7;
         return returnValue;
     }
 
@@ -194,7 +195,7 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
         base.Dispose();
     }
 
-    public void* GenerateItemTooltipDetour(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
+    public void GenerateItemTooltipDetour(AddonItemDetail* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
         try {
             foreach (var t in SubTweaks.Where(t => t.Enabled)) {
                 if (t is not TooltipTweaks.SubTweak st) continue;
@@ -208,7 +209,7 @@ public unsafe class TooltipTweaks : SubTweakManager<TooltipTweaks.SubTweak> {
             Plugin.Error(this, ex);
         }
 
-        return generateItemTooltipHook.Original(addonItemDetail, numberArrayData, stringArrayData);
+        generateItemTooltipHook.Original(addonItemDetail, numberArrayData, stringArrayData);
     }
 
     public void* GenerateActionTooltipDetour(AtkUnitBase* addonItemDetail, NumberArrayData* numberArrayData, StringArrayData* stringArrayData) {
